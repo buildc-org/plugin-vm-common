@@ -1,5 +1,7 @@
 pub use buildc_plugin::message::{Map, Value};
-pub use buildc_plugin::{Error, Runner, Ui};
+pub use buildc_plugin::{Error, Filled, Runner, Ui};
+
+use buildc_plugin::message::{Field, FieldKind};
 
 use buildc_plugin::options;
 
@@ -50,11 +52,7 @@ impl Settings {
             None | Some("off") => SecureBoot::Off,
             Some("microsoft") => SecureBoot::Microsoft,
             Some("setup") => SecureBoot::Setup,
-            Some(other) => {
-                return Err(format!(
-                    "--secureboot takes off, microsoft or setup and got {other}"
-                ))
-            }
+            Some(_) => return Err("--secureboot takes off, microsoft or setup".into()),
         };
         let tpm = options::flag(map, "tpm")?.unwrap_or(false);
         Ok(Self {
@@ -135,18 +133,34 @@ fn asked_password(user: &str, ui: &mut Ui) -> Result<String, Error> {
             "set --temp-pass because no terminal can ask for the password of {user}"
         )));
     }
-    let password = ui.secret("password", &format!("Password for {user}"))?;
-    let repeated = ui.secret("password-again", "Password again")?;
-    matched(password, &repeated)
+    let filled = ui.form("password", "Temporary user", password_fields(user))?;
+    typed_password(filled.get("password"))
 }
 
-fn matched(password: String, repeated: &str) -> Result<String, Error> {
-    if password.is_empty() {
-        return Err(Error::Failed("the password is empty".into()));
-    }
-    match password == repeated {
-        true => Ok(password),
-        false => Err(Error::Failed("the two passwords do not match".into())),
+fn password_fields(user: &str) -> Vec<Field> {
+    let field = |id: &str, kind: FieldKind| Field {
+        id: id.to_string(),
+        label: id.to_string(),
+        kind,
+        about: None,
+        optional: false,
+    };
+    vec![
+        field(
+            "user",
+            FieldKind::Fixed {
+                value: user.to_string(),
+            },
+        ),
+        field("password", FieldKind::Secret { twice: true }),
+    ]
+}
+
+fn typed_password(password: Option<&Filled>) -> Result<String, Error> {
+    match password {
+        Some(Filled::Text(password)) if !password.is_empty() => Ok(password.clone()),
+        Some(Filled::Text(_)) => Err(Error::Failed("the password is empty".into())),
+        _ => Err(Error::Failed("buildc returned no password".into())),
     }
 }
 
@@ -181,7 +195,7 @@ pub fn announce_ssh(settings: &Settings, ui: &mut Ui) -> Result<(), Error> {
     }
     let port = std::env::var("PORT_2222")
         .map_err(|_| "buildc set no PORT_2222 for the SSH port".to_string())?;
-    ui.note(&format!("log in with ssh -p {port} root@localhost"))
+    ui.note(&format!("ssh -p {port} root@localhost"))
 }
 
 #[derive(Clone)]
@@ -340,10 +354,16 @@ mod tests {
     }
 
     #[test]
-    fn the_two_passwords_must_match_and_hold_a_character() {
-        assert_eq!(matched("pw".into(), "pw"), Ok("pw".into()));
-        assert!(matched("pw".into(), "px").is_err());
-        assert!(matched(String::new(), "").is_err());
+    fn the_password_form_shows_the_user_and_asks_the_password_twice() {
+        let fields = password_fields("x");
+        assert_eq!(fields[0].kind, FieldKind::Fixed { value: "x".into() });
+        assert_eq!(fields[1].kind, FieldKind::Secret { twice: true });
+        assert_eq!(
+            typed_password(Some(&Filled::Text("pw".into()))),
+            Ok("pw".into())
+        );
+        assert!(typed_password(Some(&Filled::Text(String::new()))).is_err());
+        assert!(typed_password(None).is_err());
     }
 
     #[test]
