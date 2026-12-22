@@ -1,0 +1,26 @@
+[package]
+name = "plugin-vm-common"
+version = "0.1.0"
+edition = "2021"
+rust-version = "1.88"
+publish = false
+description = "The interface that every backend of buildc's vm plugin receives"
+license = "Apache-2.0"
+
+[dependencies]
+buildc-plugin = { git = "https://github.com/buildc-org/common", rev = "7c082fe707cd23d667a426882ab793c1914d750f" }
+
+[lints.clippy]
+allow_attributes = "deny"
+allow_attributes_without_reason = "deny"
+cast_possible_truncation = "warn"
+dbg_macro = "deny"
+excessive_nesting = "warn"
+todo = "deny"
+too_many_lines = "warn"
+undocumented_unsafe_blocks = "deny"
+unimplemented = "deny"
+unwrap_used = "deny"
+
+[lints.rust]
+unreachable_pub = "warn"
