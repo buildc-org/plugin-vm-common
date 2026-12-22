@@ -5,7 +5,7 @@ version = 4
 [[package]]
 name = "buildc-plugin"
 version = "0.1.0"
-source = "git+https://github.com/buildc-org/common?rev=7c082fe707cd23d667a426882ab793c1914d750f#7c082fe707cd23d667a426882ab793c1914d750f"
+source = "git+https://github.com/buildc-org/common?rev=75585457e1933fd808f87d23b46f9fb1a29fbec1#75585457e1933fd808f87d23b46f9fb1a29fbec1"
 dependencies = [
  "libc",
  "serde",
