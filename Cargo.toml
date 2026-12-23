@@ -8,7 +8,7 @@ description = "The interface that every backend of buildc's vm plugin receives"
 license = "Apache-2.0"
 
 [dependencies]
-buildc-plugin = { git = "https://github.com/buildc-org/common", rev = "75585457e1933fd808f87d23b46f9fb1a29fbec1" }
+buildc-plugin = { git = "https://github.com/buildc-org/common", rev = "a4543c1f8651b7fda33d4d0fb30657f45d1ecc9a" }
 
 [lints.clippy]
 allow_attributes = "deny"
